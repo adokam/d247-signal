@@ -18,6 +18,8 @@ a { color: #0a2a4a; }
 .card .sig { font-size: 32px; font-weight: 800; letter-spacing: 1px; }
 .card .score { margin-top: 4px; }
 .card .note { font-size: 13px; opacity: 0.92; margin-top: 8px; }
+.lock { background: #fff7e0; border: 1px solid #e8c96a; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; line-height: 1.5; color: #4a3a08; }
+.lock b { display: block; margin-bottom: 4px; }
 .box { background: #fff; border: 1px solid #dbe2ea; border-radius: 14px; padding: 14px; margin-top: 14px; }
 .box h2 { font-size: 15px; margin: 0 0 8px; }
 .box p, .box li { font-size: 14px; line-height: 1.55; color: #33475c; }

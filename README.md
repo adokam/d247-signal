@@ -17,6 +17,13 @@ Open the app, tap Refresh, read the signal, then place the trade yourself in MT5
 - Trade plan: entry is the current price, stop loss is 1.5 x ATR, take profit
   is 3.0 x ATR, about 1 to 2 risk to reward. Lot size comes from your demo
   balance and risk percent, saved on your phone only.
+- Locked signal: the signal uses only closed candles. The last candle that is
+  still forming is dropped, so entry, stop loss, take profit and lot size are
+  frozen to the last closed candle. The app shows "Valid 4:00 PM to 5:00 PM"
+  (1 hour for H1, 4 hours for H4). Tapping Refresh inside that window returns
+  the same numbers. Use those numbers until the window ends. If you already
+  placed a trade with them, keep them. The live price is shown separately as
+  "Current price now" and is never the entry.
 - History page: every signal shown is saved on your phone. Later it is
   checked against fresh candles and marked WON if take profit was hit first,
   LOST if stop loss was hit first, OPEN if neither was hit yet.

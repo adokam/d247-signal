@@ -18,7 +18,10 @@ export type Analysis = {
   pair: string;
   timeframe: Timeframe;
   price: number;
+  livePrice: number;
   candleTime: string;
+  validFrom: string;
+  validUntil: string;
   ema20: number;
   ema50: number;
   atr14: number;
@@ -118,24 +121,43 @@ function lowerLows(candles: Candle[]): boolean {
   return Math.min(...b.map((c) => c.low)) < Math.min(...a.map((c) => c.low));
 }
 
+// Parse a Twelve Data datetime like "2026-11-30 15:00:00" as UTC.
+// Twelve Data returns the candle start time in UTC for forex.
+function parseCandleTime(s: string): Date {
+  if (s.includes('T')) return new Date(s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z');
+  return new Date(s.replace(' ', 'T') + 'Z');
+}
+
 export function analyzeCandles(candles: Candle[], other: Candle[], timeframe: Timeframe): Analysis {
-  const closes = candles.map((c) => c.close);
+  // LOCK FIX: use only CLOSED candles. Twelve Data returns the current
+  // forming candle last, and its close moves on every fetch. Dropping it
+  // means two Refresh taps in the same hour see the same closed candle,
+  // so entry, stop loss, take profit and lot size stay frozen until the
+  // next candle closes. The forming candle close is kept only as
+  // livePrice, for display, and is never used as entry.
+  const livePrice = candles.length ? candles[candles.length - 1].close : 0;
+  const closed = candles.length > 1 ? candles.slice(0, -1) : candles;
+  const otherClosed = other.length > 1 ? other.slice(0, -1) : other;
+  const closes = closed.map((c) => c.close);
   const price = closes[closes.length - 1];
+  const candleTime = closed[closed.length - 1].datetime;
+  const validFromDate = parseCandleTime(candleTime);
+  const validUntilDate = new Date(validFromDate.getTime() + (timeframe === '4h' ? 4 : 1) * 60 * 60 * 1000);
   const e20 = ema(closes, 20);
   const e50 = ema(closes, 50);
-  const atrValue = atr(candles, 14);
+  const atrValue = atr(closed, 14);
   const atrPips = Math.round(atrValue * 10000);
-  const adxValue = adx(candles, 14);
-  const last50 = candles.slice(-50);
+  const adxValue = adx(closed, 14);
+  const last50 = closed.slice(-50);
   const resistance = Math.max(...last50.map((c) => c.high));
   const support = Math.min(...last50.map((c) => c.low));
-  const bias = biasOf(candles);
-  const otherBias = biasOf(other);
+  const bias = biasOf(closed);
+  const otherBias = biasOf(otherClosed);
   const otherTimeframe: Timeframe = timeframe === '1h' ? '4h' : '1h';
 
   // Regime filter: choppy when ADX is low and the last 20 candles
   // have not moved far compared with ATR.
-  const last20 = candles.slice(-20);
+  const last20 = closed.slice(-20);
   const range20 = Math.max(...last20.map((c) => c.high)) - Math.min(...last20.map((c) => c.low));
   const choppy = adxValue < 18 || (atrValue > 0 && range20 < 2.5 * atrValue);
 
@@ -145,14 +167,14 @@ export function analyzeCandles(candles: Candle[], other: Candle[], timeframe: Ti
   if (bias === 'bullish') {
     score += 8;
     reasons.push('Trend is up: price is above the 20 EMA and the 20 EMA is above the 50 EMA.');
-    if (higherHighs(candles)) {
+    if (higherHighs(closed)) {
       score += 5;
       reasons.push('Price is making higher highs and higher lows.');
     }
   } else if (bias === 'bearish') {
     score += 8;
     reasons.push('Trend is down: price is below the 20 EMA and the 20 EMA is below the 50 EMA.');
-    if (lowerLows(candles)) {
+    if (lowerLows(closed)) {
       score += 5;
       reasons.push('Price is making lower highs and lower lows.');
     }
@@ -208,7 +230,10 @@ export function analyzeCandles(candles: Candle[], other: Candle[], timeframe: Ti
     pair: 'EUR/USD',
     timeframe,
     price,
-    candleTime: candles[candles.length - 1].datetime,
+    livePrice,
+    candleTime,
+    validFrom: validFromDate.toISOString(),
+    validUntil: validUntilDate.toISOString(),
     ema20: e20,
     ema50: e50,
     atr14: atrValue,

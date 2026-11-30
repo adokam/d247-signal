@@ -21,15 +21,30 @@ function loadSettings(): Settings {
   return { balance: 10000, riskPercent: 1 };
 }
 
+function formatTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  } catch {
+    return iso;
+  }
+}
+
 export default function Dashboard() {
   const [timeframe, setTimeframe] = useState<'1h' | '4h'>('1h');
   const [data, setData] = useState<(Analysis & { explanation?: string | null }) | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [settings, setSettings] = useState<Settings>({ balance: 10000, riskPercent: 1 });
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     setSettings(loadSettings());
+  }, []);
+
+  // Tick the countdown once a minute so "minutes left" stays true.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
   }, []);
 
   function saveSettings(s: Settings) {
@@ -86,12 +101,31 @@ export default function Dashboard() {
         <div className="price">
           <b>{data ? data.price.toFixed(4) : '— — — —'}</b>
           <div className="chg">{data ? 'Updated ' + new Date().toLocaleTimeString() : 'No price yet'}</div>
+          {data && data.livePrice ? (
+            <div className="small">Current price now {data.livePrice.toFixed(4)} (moves, not the entry)</div>
+          ) : null}
         </div>
       </div>
 
       <div className="tf">
-        <button className={timeframe === '1h' ? 'on' : ''} onClick={() => setTimeframe('1h')}>H1</button>
-        <button className={timeframe === '4h' ? 'on' : ''} onClick={() => setTimeframe('4h')}>H4</button>
+        <button
+          className={timeframe === '1h' ? 'on' : ''}
+          onClick={() => {
+            setTimeframe('1h');
+            refresh('1h');
+          }}
+        >
+          H1
+        </button>
+        <button
+          className={timeframe === '4h' ? 'on' : ''}
+          onClick={() => {
+            setTimeframe('4h');
+            refresh('4h');
+          }}
+        >
+          H4
+        </button>
       </div>
 
       {error ? (
@@ -103,6 +137,26 @@ export default function Dashboard() {
             <div className="score">Score {data.score} / 100 • {data.label} confidence</div>
             <div className="note">Not a promise, this setup can still lose.</div>
           </div>
+
+          {(() => {
+            const until = data.validUntil ? new Date(data.validUntil).getTime() : 0;
+            const minutesLeft = until ? Math.max(0, Math.ceil((until - now) / 60000)) : 0;
+            const expired = until > 0 && now >= until;
+            return (
+              <div className="lock">
+                <b>
+                  {expired
+                    ? 'This window has ended. Tap Refresh for the new closed candle.'
+                    : `Locked until ${formatTime(data.validUntil)} • ${minutesLeft} min left`}
+                </b>
+                <div>
+                  Valid {data.validFrom ? formatTime(data.validFrom) : ''} to {formatTime(data.validUntil)}.
+                  Use these numbers until then. Do not refresh for new numbers until then. If you already
+                  placed a trade with these numbers, keep them.
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="box">
             <h2>Why it says {data.signal}</h2>
