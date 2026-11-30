@@ -143,8 +143,14 @@ export function analyzeCandles(candles: Candle[], other: Candle[], timeframe: Ti
   const closes = closed.map((c) => c.close);
   const price = closes[closes.length - 1];
   const candleTime = closed[closed.length - 1].datetime;
-  const validFromDate = parseCandleTime(candleTime);
-  const validUntilDate = new Date(validFromDate.getTime() + (timeframe === '4h' ? 4 : 1) * 60 * 60 * 1000);
+  // The signal comes from the candle that just closed, so it is valid
+  // for the NEXT hour, not the hour that candle covered. A 1h candle
+  // that started at 15:00 closes at 16:00, so the signal is valid
+  // 16:00 to 17:00. Before this fix validFrom was the candle start,
+  // so the window had already ended by the time you could see it.
+  const periodMs = (timeframe === '4h' ? 4 : 1) * 60 * 60 * 1000;
+  const validFromDate = new Date(parseCandleTime(candleTime).getTime() + periodMs);
+  const validUntilDate = new Date(validFromDate.getTime() + periodMs);
   const e20 = ema(closes, 20);
   const e50 = ema(closes, 50);
   const atrValue = atr(closed, 14);
