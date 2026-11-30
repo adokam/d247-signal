@@ -122,7 +122,9 @@ function lowerLows(candles: Candle[]): boolean {
 }
 
 // Parse a Twelve Data datetime like "2026-11-30 15:00:00" as UTC.
-// Twelve Data returns the candle start time in UTC for forex.
+// The API calls now ask for timezone=UTC. Without that Twelve Data
+// returns Exchange time, which for EUR/USD is 11 hours ahead of UTC,
+// so the lock window showed a wrong time like 3 AM to 4 AM.
 function parseCandleTime(s: string): Date {
   if (s.includes('T')) return new Date(s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z');
   return new Date(s.replace(' ', 'T') + 'Z');

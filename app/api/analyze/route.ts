@@ -9,7 +9,7 @@ async function fetchCandles(apiKey: string, interval: string): Promise<Candle[]>
   const url =
     'https://api.twelvedata.com/time_series?symbol=EUR/USD&interval=' +
     interval +
-    '&outputsize=100&apikey=' +
+    '&timezone=UTC&outputsize=100&apikey=' +
     encodeURIComponent(apiKey);
   const res = await fetch(url, { cache: 'no-store' });
   const data = await res.json();

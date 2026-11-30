@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const url =
       'https://api.twelvedata.com/time_series?symbol=EUR/USD&interval=' +
       encodeURIComponent(interval) +
-      '&outputsize=100&apikey=' +
+      '&timezone=UTC&outputsize=100&apikey=' +
       encodeURIComponent(tdKey);
     const res = await fetch(url, { cache: 'no-store' });
     const data = await res.json();
